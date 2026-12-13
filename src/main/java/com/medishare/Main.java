@@ -31,7 +31,7 @@ public class Main {
         }
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new ConsoleMent(scanner).start();
+            new ConsoleMenu(scanner).start();
         }
     }
 }
