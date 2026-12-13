@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS transfer_requests (
     reviewed_by INT NULL,
     requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reviewed_at TIMESTAMP NULL DEFAULT NULL,
-    completed_at TIMESTAMP NULL DEEFAULT NULL,
+    completed_at TIMESTAMP NULL DEFAULT NULL,
     CONSTRAINT fk_transfer_source FOREIGN KEY (source_facility_id)
         REFERENCES facilities(facility_id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_transfer_destination FOREIGN KEY (destination_facility_id)

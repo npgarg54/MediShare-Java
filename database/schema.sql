@@ -7,7 +7,7 @@ CREATE DATABASE IF NOT EXISTS medishare
 USE medishare;
 
 CREATE TABLE IF NOT EXISTS facilities (
-    facility_id INT PRIMAPINIG KEY AUTO_INCREMENT,
+    facility_id INT PRIMARY KEY AUTO_INCREMENT,
     facility_code VARCHAR(20) NOT NULL UNIQUE,
     facility_name VARCHAR(120) NOT NULL,
     facility_type VARCHAR(20) NOT NULL,
