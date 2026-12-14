@@ -3,19 +3,25 @@ package com.medishare;
 import com.medishare.exception.LogoutRequestedException;
 import com.medishare.exception.OperationCancelledException;
 import com.medishare.model.InventoryBatch;
+import com.medishare.model.TransferRequest;
 import com.medishare.service.AlertService;
 import com.medishare.service.InventoryRules;
+import com.medishare.service.TransferRules;
+import com.medishare.service.CsvReportService;
 import com.medishare.ui.InputHelper;
 import com.medishare.util.MedicineInputRules;
 import com.medishare.util.PasswordUtil;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
 
 /** Dependency-free checks for the core rules and console navigation. */
 public class AppSelfTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         int passed = 0;
         String encoded = PasswordUtil.hash("demo123");
         check(PasswordUtil.verify("demo123", encoded), "password hash verifies"); passed++;
@@ -71,7 +77,40 @@ public class AppSelfTest {
         catch (LogoutRequestedException ex) { logoutDate = true; }
         check(logoutDate, ":logout works during date prompts"); passed++;
 
-        System.out.println("MediShare Beta v0.2 self-test: " + passed + "/" + passed + " checks passed.");
+        check(TransferRules.calculateSurplus(60, 25) == 35, "surplus is usable stock minus reorder level"); passed++;
+        check(TransferRules.calculateSurplus(12, 25) == 0, "no surplus is shown below the reorder level"); passed++;
+        check(TransferRules.calculateRequestableQuantity(20, 35) == 20, "requestable quantity cannot exceed the selected batch"); passed++;
+        check(TransferRules.calculateRequestableQuantity(50, 35) == 35, "requestable quantity cannot exceed facility surplus"); passed++;
+        check(TransferRules.isEligibleExpiry(today.plusDays(61), today), "batch expiring after day 60 is transfer eligible"); passed++;
+        check(!TransferRules.isEligibleExpiry(today.plusDays(60), today), "batch expiring on day 60 is excluded from transfers"); passed++;
+        check(!TransferRules.isEligibleExpiry(today.minusDays(1), today), "expired batch is not transfer eligible"); passed++;
+        TransferRules.validateRequestQuantity(15, 35);
+        boolean rejectedZeroRequest = false;
+        try { TransferRules.validateRequestQuantity(0, 35); } catch (RuntimeException ex) { rejectedZeroRequest = true; }
+        check(rejectedZeroRequest, "zero transfer quantity is rejected"); passed++;
+        boolean rejectedExcessRequest = false;
+        try { TransferRules.validateRequestQuantity(36, 35); } catch (RuntimeException ex) { rejectedExcessRequest = true; }
+        check(rejectedExcessRequest, "transfer quantity above surplus is rejected"); passed++;
+        TransferRules.validateStockAfterTransfer(60, 25, 35);
+        boolean preservesReorder = false;
+        try { TransferRules.validateStockAfterTransfer(60, 25, 36); } catch (RuntimeException ex) { preservesReorder = true; }
+        check(preservesReorder, "transfer cannot reduce usable source stock below reorder level"); passed++;
+        check("\"Clinic, West\"".equals(CsvReportService.escape("Clinic, West")), "CSV values with commas are quoted"); passed++;
+        check("\"Medicine \"\"A\"\"\"".equals(CsvReportService.escape("Medicine \"A\"")), "CSV embedded quotes are escaped"); passed++;
+        check("\"\"".equals(CsvReportService.escape(null)), "null CSV values become empty fields"); passed++;
+        TransferRequest sample = new TransferRequest(1, 1, "Source, North", 2, "Destination \"A\"",
+                1, "MED001", "Paracetamol", "500 mg", 4, "BATCH-1", today.plusDays(180),
+                15, "COMPLETED", "Requester", "Reviewer", LocalDateTime.of(2026, 11, 24, 10, 30),
+                LocalDateTime.of(2026, 11, 24, 11, 0), LocalDateTime.of(2026, 11, 24, 11, 15));
+        Path testDirectory = Files.createTempDirectory("medishare-csv-test");
+        Path report = new CsvReportService().exportTransfers(List.of(sample), testDirectory.resolve("report.csv"));
+        String csv = Files.readString(report);
+        check(csv.contains("\"Source, North\"") && csv.contains("Destination \"\"A\"\""),
+                "CSV export writes a row and safely quotes facility names"); passed++;
+        Files.deleteIfExists(report);
+        Files.deleteIfExists(testDirectory);
+
+        System.out.println("MediShare Final Phase v1.0 self-test: " + passed + "/" + passed + " checks passed.");
     }
 
     private static InventoryBatch batch(int id, LocalDate expiry) {

@@ -1,51 +1,66 @@
-# Phase 1 Test Cases
+# MediShare Final Phase Test Cases
 
-Use fictional demo data only. Run the dependency-free checks with `mvn test-compile` followed by `java -cp target/classes:target/test-classes com.medishare.AppSelfTest` (use `;` as the classpath separator on Windows Command Prompt).
+Use fictional demo data only. First run `mvn clean test-compile`, then `java -cp target/classes:target/test-classes com.medishare.AppSelfTest` (use `;` instead of `:` in the Windows Command Prompt classpath).
+
+## Automated checks
+
+The dependency-free `AppSelfTest` currently contains 40 checks covering password hashing, inventory / expiry rules, input validation, navigation commands, surplus calculation, requestable quantity, the 60-day expiry cutoff, request quantity validation and reorder-level preservation. These checks do not connect to MySQL.
+
+## MySQL integration and manual demonstration cases
+
+Run these cases against a configured MySQL 8 database after applying the schema or migration.
 
 | ID | Area | Test | Expected result |
 |---|---|---|---|
-| T01 | Password | Correct demo password | Login accepted for active demo user |
-| T02 | Password | Incorrect password | Login rejected; no menu opened |
-| T03 | Role | Admin login | Admin menu is shown |
-| T04 | Role | Facility manager login | Manager menu shows the linked facility |
-| T05 | Access | Manager attempts to adjust a batch belonging to another facility | No row updated; validation message shown |
-| T06 | Catalogue | Search by code / medicine name | Matching active medicines returned |
-| T07 | Catalogue | Enter duplicate medicine code in add form | Duplicate warning appears immediately at code prompt; remaining fields are not requested |
-| T08 | Inventory | Add valid batch | Batch persists and appears in facility inventory |
-| T09 | Inventory | Add duplicate facility + medicine + batch number | Duplicate rejected by unique key |
-| T10 | Inventory | Add negative quantity | Input validation rejects it |
-| T11 | Inventory | Add batch with expiry on / before received date | Input validation rejects it |
-| T12 | Inventory | Adjust quantity to zero | Update succeeds; quantity remains non-negative |
-| T13 | Inventory | Adjust with an unknown / foreign batch ID | No row updated; facility-scope message shown |
-| T14 | Expiry | Expiry date is yesterday | Batch appears in expired list |
-| T15 | Expiry | Expiry date is today | Batch appears in near-expiry list |
-| T16 | Expiry | Expiry date is today + 60 days | Batch appears in near-expiry list |
-| T17 | Expiry | Expiry date is today + 61 days | Batch does not appear in near-expiry list |
-| T18 | Low stock | Usable quantity is below reorder level | Medicine appears in low-stock list |
-| T19 | Low stock | Some quantity exists only in expired batches | Expired quantity is not counted as usable |
-| T20 | Persistence | Restart application after an update | Updated quantity remains in MySQL |
+| DB-01 | Migration | Upgrade an existing Phase 1 database with V2 migration | Existing four tables and their rows remain unchanged; two final-phase tables are created |
+| DB-02 | Migration | Run V2 migration again | No duplicate-table failure; existing transfer data remains |
+| TR-01 | Surplus | Source usable stock 60, reorder level 25 | Calculated surplus is 35 |
+| TR-02 | Surplus | Source usable stock is below reorder level | No surplus offer appears |
+| TR-03 | Surplus | Source stock contains expired units | Expired units are excluded from the usable-stock calculation |
+| TR-04 | Expiry | Eligible batch expires today + 60 days | Batch is excluded from transfer offers |
+| TR-05 | Expiry | Eligible batch expires today + 61 days | Batch can appear in transfer offers when the facility has surplus |
+| TR-06 | Access | A facility manager views available surplus | Their own facility is not shown as a source |
+| TR-07 | Request | Manager requests from their own facility | Request is rejected |
+| TR-08 | Request | Manager enters zero or negative quantity | Input / service validation rejects it |
+| TR-09 | Request | Manager requests more than batch quantity or current surplus | Request is rejected with the available maximum |
+| TR-10 | Request | Valid quantity is requested from another facility | A PENDING request is saved; inventory quantities do not change |
+| TR-11 | Access | Request is created using a user from a different destination facility | DAO rejects the user / facility mismatch |
+| TR-12 | Review | Source manager approves a pending incoming request | Status becomes APPROVED; stock does not move |
+| TR-13 | Review | Source manager rejects a pending incoming request | Status becomes REJECTED; it cannot be completed |
+| TR-14 | Access | A manager from another facility tries to review the request | Database operation rejects it; status remains unchanged |
+| TR-15 | Completion | Try to complete a PENDING or REJECTED request | Completion is rejected; inventory is unchanged |
+| TR-16 | Stale approval | Reduce source stock after approval, then complete | Completion is rejected if batch quantity / surplus / reorder rule no longer passes |
+| TR-17 | Completion | Complete an eligible approved request | Source quantity decreases; destination quantity increases by the same amount |
+| TR-18 | Batch | Destination already has same medicine and batch with same expiry | Existing destination batch quantity increases |
+| TR-19 | Batch | Destination has same medicine and batch number but a different expiry | Transfer is rejected and all transaction changes roll back |
+| TR-20 | History | Complete one transfer | Exactly two movement rows exist: TRANSFER_OUT and TRANSFER_IN |
+| TR-21 | Transaction | Force a destination insert or movement insert failure | Source deduction, destination receipt, movement rows and status update all roll back |
+| TR-22 | Concurrency | Two approved transfers attempt to use the same limited source stock | Row locks / rechecks prevent over-allocation; one may be rejected or asked to retry |
+| TR-23 | Facility scope | Manager views incoming / outgoing requests | Only requests involving their facility in the relevant direction are shown |
+| TR-24 | Facility scope | Manager views movement history | Only that facility's movement rows are shown |
+| TR-25 | Admin | Admin views all transfers and summary | System-wide records and totals are shown |
+| TR-26 | CSV | Manager exports report | CSV contains transfers involving that manager's facility only |
+| TR-27 | CSV | Admin exports report | CSV contains all transfer requests and statuses |
+| TR-28 | CSV | Export when there are no requests | Header-only CSV is created without an error |
 
-## Current automated self-test coverage
+## Suggested scenario using seeded records
 
-`AppSelfTest` checks password hashing / verification, expiry boundary logic, negative quantity rejection, expiry-alert sorting, input normalization, strength validation, dosage forms and navigation commands. It does not connect to MySQL. Database and full menu test cases should be run manually against the configured MySQL database before evaluation.
+- City Care Clinic: 12 Cetirizine units.
+- Sunrise Community Hospital: 60 Cetirizine units.
+- Cetirizine reorder level: 25.
+- Sunrise calculated surplus: 35 units.
 
+Create a request for 15 units from City Care, approve and complete as Sunrise, then confirm the new balances (City Care 27 and Sunrise 45), request history and two movement rows. If the demo database has already been used, first check and restore its inventory quantities or use a fresh academic database.
 
-## Beta v0.2 improvements
+## Test evidence checklist for the team
 
-| ID | Test | Expected result |
-|---|---|---|
-| UX-01 | Enter `:cancel` during add medicine or add batch | Form stops; no partial record is saved; role dashboard returns |
-| UX-02 | Enter `:logout` during any form | Current role menu ends and login screen returns |
-| CAT-01 | Enter an existing medicine code | Duplicate warning appears immediately before remaining fields are requested |
-| CAT-02 | Search `para` in medicine catalogue | Paracetamol appears in results |
-| CAT-03 | Add medicine using mixed-case name/category | Stored display values are normalized to title case |
-| CAT-04 | Enter strength `500` | Validation rejects the value because it has no unit |
-| CAT-05 | Enter strength `500 MG` | Value is accepted and stored as `500 mg` |
-| CAT-06 | Choose dosage form from numbered list | Selected canonical dosage form is stored |
-| CAT-07 | Deactivate a medicine | Medicine is hidden from active catalogue but its existing batches remain visible and monitored |
-| CAT-08 | Restore an inactive medicine | Medicine reappears in active catalogue |
-| INV-01 | Search inventory using partial text | Matching medicine names/codes/batch numbers appear, case-insensitively |
-| INV-02 | Delete a batch and choose option 2 | Deletion is cancelled; database row remains |
-| INV-03 | Delete a batch and choose option 1 | Only the selected batch belonging to the logged-in facility is deleted |
-| ADM-01 | Search facilities by partial city/name/code | All matching active facilities appear |
-| LOW-01 | Deactivate a medicine that has existing batches | Existing stock remains included in low-stock monitoring |
+- [ ] Java 17 compilation completed.
+- [ ] Dependency-free self-test passed.
+- [ ] V2 migration applied to a copy of the Phase 1 database.
+- [ ] Existing Phase 1 records preserved.
+- [ ] Full request -> approve -> complete workflow demonstrated.
+- [ ] Source and destination quantities verified in MySQL.
+- [ ] Both movement rows verified in MySQL.
+- [ ] Facility-level visibility checked with different demo accounts.
+- [ ] CSV opened successfully in Excel.
+- [ ] Failure / rollback scenario tested.

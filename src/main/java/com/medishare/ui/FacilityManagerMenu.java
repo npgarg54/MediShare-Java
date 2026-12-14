@@ -8,13 +8,19 @@ import com.medishare.model.DashboardSummary;
 import com.medishare.model.FacilityManager;
 import com.medishare.model.InventoryBatch;
 import com.medishare.model.Medicine;
+import com.medishare.model.SurplusOffer;
+import com.medishare.model.TransferRequest;
 import com.medishare.service.AlertService;
 import com.medishare.service.DashboardService;
 import com.medishare.service.InventoryService;
 import com.medishare.service.MedicineService;
+import com.medishare.service.TransferService;
+import com.medishare.service.CsvReportService;
 import com.medishare.util.DateUtil;
 
 import java.time.LocalDate;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 public class FacilityManagerMenu {
@@ -22,14 +28,19 @@ public class FacilityManagerMenu {
     private final MedicineService medicineService;
     private final DashboardService dashboardService;
     private final AlertService alertService;
+    private final TransferService transferService;
+    private final CsvReportService csvReportService;
     private final InputHelper input;
 
     public FacilityManagerMenu(InventoryService inventoryService, MedicineService medicineService,
-                               DashboardService dashboardService, AlertService alertService, InputHelper input) {
+                               DashboardService dashboardService, AlertService alertService,
+                               TransferService transferService, CsvReportService csvReportService, InputHelper input) {
         this.inventoryService = inventoryService;
         this.medicineService = medicineService;
         this.dashboardService = dashboardService;
         this.alertService = alertService;
+        this.transferService = transferService;
+        this.csvReportService = csvReportService;
         this.input = input;
     }
 
@@ -47,9 +58,19 @@ public class FacilityManagerMenu {
             System.out.println("7. View expiry alerts");
             System.out.println("8. View low-stock alerts");
             System.out.println("9. Search medicine catalogue");
-            System.out.println("10. Log out");
+            System.out.println("10. View available surplus at other facilities");
+            System.out.println("11. Create transfer request");
+            System.out.println("12. View incoming transfer requests");
+            System.out.println("13. View outgoing transfer requests");
+            System.out.println("14. Approve / reject incoming requests");
+            System.out.println("15. Complete approved transfer");
+            System.out.println("16. View transfer history");
+            System.out.println("17. View stock movement history");
+            System.out.println("18. View redistribution summary");
+            System.out.println("19. Export transfer report (CSV)");
+            System.out.println("20. Log out");
             try {
-                int choice = input.readInt("Choose an option: ", 1, 10);
+                int choice = input.readInt("Choose an option: ", 1, 20);
                 switch (choice) {
                     case 1 -> showDashboard(facilityId);
                     case 2 -> TablePrinter.printInventory(inventoryService.getInventory(facilityId, ""));
@@ -60,7 +81,17 @@ public class FacilityManagerMenu {
                     case 7 -> showExpiryAlerts(facilityId);
                     case 8 -> TablePrinter.printLowStock(inventoryService.getLowStock(facilityId));
                     case 9 -> searchCatalogue();
-                    case 10 -> active = false;
+                    case 10 -> showSurplus(facilityId);
+                    case 11 -> createTransferRequest(manager);
+                    case 12 -> TransferTablePrinter.printRequests(transferService.getIncomingRequests(facilityId));
+                    case 13 -> TransferTablePrinter.printRequests(transferService.getOutgoingRequests(facilityId));
+                    case 14 -> reviewIncomingRequest(manager);
+                    case 15 -> completeApprovedTransfer(manager);
+                    case 16 -> TransferTablePrinter.printRequests(transferService.getTransferHistory(facilityId));
+                    case 17 -> TransferTablePrinter.printMovements(transferService.getStockMovements(facilityId));
+                    case 18 -> TransferTablePrinter.printSummary(transferService.getSummary(facilityId));
+                    case 19 -> exportFacilityTransfers(facilityId);
+                    case 20 -> active = false;
                     default -> { }
                 }
                 if (active) input.readOptional("\nPress Enter to continue...");
@@ -71,6 +102,8 @@ public class FacilityManagerMenu {
                 active = false;
             } catch (ValidationException | IllegalArgumentException ex) {
                 System.out.println("\n[VALIDATION] " + ex.getMessage());
+            } catch (IllegalStateException ex) {
+                System.out.println("\n[REPORT] " + ex.getMessage());
             } catch (DataAccessException ex) {
                 System.out.println("\n[DATABASE] " + ex.getMessage());
             }
@@ -120,7 +153,7 @@ public class FacilityManagerMenu {
         int quantity = input.readInt("Enter the new current quantity (0 or more): ", 0, 1_000_000_000);
         inventoryService.adjustQuantity(facilityId, batchId, quantity);
         System.out.println("Batch quantity updated successfully.");
-        System.out.println("The detailed stock movement audit is planned for Phase 2.");
+        System.out.println("Quantity adjustment updates current stock directly. Redistribution movements are recorded separately.");
     }
 
     private void deleteBatch(int facilityId) {
@@ -147,6 +180,75 @@ public class FacilityManagerMenu {
         }
         inventoryService.deleteBatch(facilityId, batchId);
         System.out.println("Inventory batch deleted successfully.");
+    }
+
+
+    private void showSurplus(int facilityId) {
+        List<SurplusOffer> offers = transferService.getAvailableSurplus(facilityId);
+        TransferTablePrinter.printSurplus(offers);
+    }
+
+    private void createTransferRequest(FacilityManager manager) {
+        int facilityId = manager.getFacility().getFacilityId();
+        List<SurplusOffer> offers = transferService.getAvailableSurplus(facilityId);
+        TransferTablePrinter.printSurplus(offers);
+        if (offers.isEmpty()) return;
+        int selected = input.readInt("Choose a surplus row to request: ", 1, offers.size());
+        SurplusOffer offer = offers.get(selected - 1);
+        System.out.println("Source facility : " + offer.getSourceFacilityName());
+        System.out.println("Medicine       : " + offer.getMedicineDisplayName());
+        System.out.println("Batch          : " + offer.getBatchNumber());
+        System.out.println("Maximum request: " + offer.getRequestableQuantity());
+        int quantity = input.readInt("Requested quantity: ", 1, offer.getRequestableQuantity());
+        int requestId = transferService.createRequest(offer.getSourceFacilityId(), facilityId,
+                offer.getBatchId(), quantity, manager.getUserId());
+        System.out.println("Transfer request submitted successfully. Request ID: " + requestId);
+        System.out.println("The supplying facility manager must review the request.");
+    }
+
+    private void reviewIncomingRequest(FacilityManager manager) {
+        int facilityId = manager.getFacility().getFacilityId();
+        List<TransferRequest> pending = new ArrayList<>();
+        for (TransferRequest request : transferService.getIncomingRequests(facilityId)) {
+            if ("PENDING".equals(request.getStatus())) pending.add(request);
+        }
+        TransferTablePrinter.printRequests(pending);
+        if (pending.isEmpty()) return;
+        int requestId = input.readInt("Enter request ID to review: ", 1, Integer.MAX_VALUE);
+        boolean found = pending.stream().anyMatch(r -> r.getRequestId() == requestId);
+        if (!found) {
+            System.out.println("That request is not pending at your facility.");
+            return;
+        }
+        int choice = input.readInt("1. Approve   2. Reject   3. Cancel: ", 1, 3);
+        if (choice == 3) return;
+        transferService.reviewRequest(requestId, facilityId, manager.getUserId(), choice == 1);
+        System.out.println(choice == 1 ? "Request approved. Stock has not moved yet." : "Request rejected.");
+    }
+
+    private void completeApprovedTransfer(FacilityManager manager) {
+        int facilityId = manager.getFacility().getFacilityId();
+        List<TransferRequest> approved = transferService.getApprovedIncomingRequests(facilityId);
+        TransferTablePrinter.printRequests(approved);
+        if (approved.isEmpty()) return;
+        int requestId = input.readInt("Enter approved request ID to complete: ", 1, Integer.MAX_VALUE);
+        boolean found = approved.stream().anyMatch(r -> r.getRequestId() == requestId);
+        if (!found) {
+            System.out.println("That request is not an approved incoming request at your facility.");
+            return;
+        }
+        if (input.readInt("1. Confirm transfer completion   2. Cancel: ", 1, 2) == 2) {
+            System.out.println("Transfer completion cancelled.");
+            return;
+        }
+        transferService.completeTransfer(requestId, facilityId, manager.getUserId());
+        System.out.println("Transfer completed. Source and destination inventory were updated.");
+        System.out.println("Two stock movement records were created.");
+    }
+
+    private void exportFacilityTransfers(int facilityId) {
+        Path path = csvReportService.exportTransfers(transferService.getTransferHistory(facilityId));
+        System.out.println("CSV report created: " + path);
     }
 
     private void showExpiryAlerts(int facilityId) {

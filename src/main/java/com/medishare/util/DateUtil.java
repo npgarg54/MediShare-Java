@@ -6,9 +6,7 @@ import java.time.format.DateTimeParseException;
 
 public final class DateUtil {
     public static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
-
-    private DateUtil() {
-    }
+    private DateUtil() { }
 
     public static LocalDate parseIsoDate(String value) {
         try {
