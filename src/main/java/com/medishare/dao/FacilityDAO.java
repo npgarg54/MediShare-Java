@@ -16,10 +16,7 @@ public class FacilityDAO {
         return search("");
     }
 
-    /**
-     * Partial, case-insensitive search across facility identity and location
-     * fields.
-     */
+    /** Partial, case-insensitive search across facility identity and location fields. */
     public List<Facility> search(String query) {
         String sql = "SELECT facility_id, facility_code, facility_name, facility_type, address, city "
                 + "FROM facilities WHERE is_active = TRUE AND (? = '' OR "
@@ -30,13 +27,11 @@ public class FacilityDAO {
         String term = query == null ? "" : query.trim();
         String pattern = "%" + term + "%";
         try (Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, term);
-            for (int i = 2; i <= 6; i++)
-                statement.setString(i, pattern);
+            for (int i = 2; i <= 6; i++) statement.setString(i, pattern);
             try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next())
-                    facilities.add(map(resultSet));
+                while (resultSet.next()) facilities.add(map(resultSet));
             }
             return facilities;
         } catch (SQLException ex) {

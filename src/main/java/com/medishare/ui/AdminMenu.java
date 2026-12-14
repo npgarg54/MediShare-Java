@@ -8,6 +8,9 @@ import com.medishare.model.Admin;
 import com.medishare.model.Medicine;
 import com.medishare.service.FacilityService;
 import com.medishare.service.MedicineService;
+import com.medishare.service.TransferService;
+import com.medishare.service.CsvReportService;
+import java.nio.file.Path;
 import com.medishare.util.MedicineInputRules;
 
 import java.util.List;
@@ -16,10 +19,15 @@ public class AdminMenu {
     private final FacilityService facilityService;
     private final MedicineService medicineService;
     private final InputHelper input;
+    private final TransferService transferService;
+    private final CsvReportService csvReportService;
 
-    public AdminMenu(FacilityService facilityService, MedicineService medicineService, InputHelper input) {
+    public AdminMenu(FacilityService facilityService, MedicineService medicineService,
+                     TransferService transferService, CsvReportService csvReportService, InputHelper input) {
         this.facilityService = facilityService;
         this.medicineService = medicineService;
+        this.transferService = transferService;
+        this.csvReportService = csvReportService;
         this.input = input;
     }
 
@@ -34,9 +42,12 @@ public class AdminMenu {
             System.out.println("5. Add medicine to catalogue");
             System.out.println("6. Deactivate medicine");
             System.out.println("7. View / restore inactive medicines");
-            System.out.println("8. Log out");
+            System.out.println("8. View all transfer requests");
+            System.out.println("9. View redistribution summary");
+            System.out.println("10. Export system-wide transfer report (CSV)");
+            System.out.println("11. Log out");
             try {
-                int choice = input.readInt("Choose an option: ", 1, 8);
+                int choice = input.readInt("Choose an option: ", 1, 11);
                 switch (choice) {
                     case 1 -> TablePrinter.printFacilities(facilityService.getActiveFacilities());
                     case 2 -> searchFacilities();
@@ -45,7 +56,10 @@ public class AdminMenu {
                     case 5 -> addMedicine();
                     case 6 -> deactivateMedicine();
                     case 7 -> restoreMedicine();
-                    case 8 -> active = false;
+                    case 8 -> TransferTablePrinter.printRequests(transferService.getAllRequests());
+                    case 9 -> TransferTablePrinter.printSummary(transferService.getSummary(null));
+                    case 10 -> exportAllTransfers();
+                    case 11 -> active = false;
                     default -> { }
                 }
                 if (active) pause();
@@ -56,6 +70,8 @@ public class AdminMenu {
                 active = false;
             } catch (ValidationException | IllegalArgumentException ex) {
                 System.out.println("\n[VALIDATION] " + ex.getMessage());
+            } catch (IllegalStateException ex) {
+                System.out.println("\n[REPORT] " + ex.getMessage());
             } catch (DataAccessException ex) {
                 System.out.println("\n[DATABASE] " + ex.getMessage());
             }
@@ -172,6 +188,11 @@ public class AdminMenu {
         System.out.println("  Signed in as: " + name);
         System.out.println("=".repeat(64));
         System.out.println("Navigation: :cancel = cancel current form | :logout = return to login");
+    }
+
+    private void exportAllTransfers() {
+        Path path = csvReportService.exportTransfers(transferService.getAllRequests());
+        System.out.println("CSV report created: " + path);
     }
 
     private void pause() { input.readOptional("\nPress Enter to continue..."); }

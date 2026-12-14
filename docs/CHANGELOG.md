@@ -1,15 +1,26 @@
-# MediShare changelog
+# MediShare Changelog
 
-## Beta v0.2
+## Final Phase v1.0
 
-- Added `:cancel` / `:back` to cancel the active form and return to the role dashboard.
-- Added `:logout` from text, numeric, date, confirmation and pause prompts.
-- Added partial, case-insensitive search across medicine code/name/strength/form/category, facility code/name/type/address/city, and facility inventory medicine code/name/batch number.
-- Added immediate duplicate medicine-code checking before collecting the remaining medicine details.
-- Normalized medicine codes and batch numbers to uppercase; normalized names, categories and custom dosage forms to title case.
-- Added strength-unit validation and canonical formatting; `Not specified` is the controlled exception for non-numeric specifications.
-- Replaced free-text dosage-form selection with a numbered list and a custom `Other` option.
-- Added facility-scoped inventory batch deletion with a 1. Confirm / 2. Cancel prompt.
-- Added medicine deactivation/restoration instead of physical medicine deletion. Existing inventory batches remain visible and included in expiry and low-stock monitoring.
-- Changed console branding to `MediShare Beta v0.2`.
-- Kept transfer matching, requests, approvals, inter-facility stock movement, movement history, redistribution reports and concurrency allocation in Phase 2.
+- Added automatic inter-facility surplus availability based on non-expired stock and medicine reorder levels.
+- Excluded transfer batches expiring within the next 60 days.
+- Added one-batch transfer request creation, source-manager approval / rejection and separate transfer completion.
+- Added source / destination stock updates with batch number and expiry preservation.
+- Added JDBC transaction handling, row locking, stock revalidation and rollback for transfer completion.
+- Added paired TRANSFER_OUT / TRANSFER_IN stock movement history.
+- Added facility-scoped transfer history, movement history and summary information.
+- Added System Admin system-wide request listing, summary and CSV export.
+- Added facility-scoped CSV export for Facility Managers.
+- Added `transfer_requests` and `stock_movements` tables plus a data-preserving V2 migration.
+- Added final-phase business-rule checks to `AppSelfTest`.
+- Updated setup, architecture, team allocation, test cases and live demonstration documentation.
+
+## Beta v0.2 (Phase 1 baseline)
+
+- Added `:cancel` / `:back` and `:logout` navigation commands.
+- Added partial, case-insensitive search across medicine catalogue, facilities and facility inventory.
+- Added immediate duplicate medicine-code checking and normalized text inputs.
+- Added medicine strength-unit validation and numbered dosage-form selection.
+- Added facility-scoped inventory batch deletion with confirmation.
+- Added medicine deactivation / restoration while preserving existing inventory.
+- Added dashboard, expiry and low-stock monitoring.

@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.medishare</groupId>
     <artifactId>medishare</artifactId>
-    <version>0.2.0</version>
-    <name>MediShare Beta v0.2</name>
-    <description>Console-based medicine inventory monitoring prototype with improved input, search and catalogue controls.</description>
+    <version>1.0.0</version>
+    <name>MediShare Final Phase v1.0</name>
+    <description>Console-based medicine inventory and inter-facility redistribution system using Java, JDBC and MySQL.</description>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>

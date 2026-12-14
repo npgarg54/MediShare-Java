@@ -4,6 +4,7 @@ import com.medishare.dao.FacilityDAO;
 import com.medishare.dao.InventoryDAO;
 import com.medishare.dao.MedicineDAO;
 import com.medishare.dao.UserDAO;
+import com.medishare.dao.TransferDAO;
 import com.medishare.exception.DataAccessException;
 import com.medishare.exception.LogoutRequestedException;
 import com.medishare.exception.OperationCancelledException;
@@ -16,6 +17,8 @@ import com.medishare.service.DashboardService;
 import com.medishare.service.FacilityService;
 import com.medishare.service.InventoryService;
 import com.medishare.service.MedicineService;
+import com.medishare.service.TransferService;
+import com.medishare.service.CsvReportService;
 
 import java.util.Scanner;
 
@@ -31,9 +34,13 @@ public class ConsoleMenu {
         InventoryService inventoryService = new InventoryService(new InventoryDAO(), medicineDAO);
         AlertService alertService = new AlertService();
         this.authService = new AuthService(new UserDAO());
-        this.adminMenu = new AdminMenu(new FacilityService(new FacilityDAO()), new MedicineService(medicineDAO), input);
+        TransferService transferService = new TransferService(new TransferDAO());
+        CsvReportService csvReportService = new CsvReportService();
+        this.adminMenu = new AdminMenu(new FacilityService(new FacilityDAO()), new MedicineService(medicineDAO),
+                transferService, csvReportService, input);
         this.facilityManagerMenu = new FacilityManagerMenu(inventoryService, new MedicineService(medicineDAO),
-                new DashboardService(inventoryService, alertService), alertService, input);
+                new DashboardService(inventoryService, alertService), alertService,
+                transferService, csvReportService, input);
     }
 
     public void start() {
@@ -85,7 +92,7 @@ public class ConsoleMenu {
         System.out.println("\n" + "=".repeat(64));
         System.out.println("                         MEDISHARE");
         System.out.println("                    INVENTORY SYSTEM");
-        System.out.println("                       BETA v0.2");
+        System.out.println("                     FINAL PHASE v1.0");
         System.out.println("=".repeat(64));
         System.out.println("Coordinate stock visibility. Reduce avoidable expiry and shortage.");
         System.out.println("Navigation: :cancel = cancel current form | :logout = return to login");
