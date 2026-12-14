@@ -1,0 +1,11 @@
+target/
+*.class
+.idea/
+.vscode/
+config/db.properties
+*.log
+.DS_Store
+build/
+
+# Generated redistribution reports
+reports/*.csv
