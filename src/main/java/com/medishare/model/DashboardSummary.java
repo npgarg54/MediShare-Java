@@ -8,7 +8,7 @@ public class DashboardSummary {
     private final int lowStockMedicines;
 
     public DashboardSummary(int totalBatches, int totalUsableUnits, int expiredBatches,
-                            int nearExpiryBatches, int lowStockMedicines) {
+            int nearExpiryBatches, int lowStockMedicines) {
         this.totalBatches = totalBatches;
         this.totalUsableUnits = totalUsableUnits;
         this.expiredBatches = expiredBatches;
@@ -16,9 +16,23 @@ public class DashboardSummary {
         this.lowStockMedicines = lowStockMedicines;
     }
 
-    public int getTotalBatches() { return totalBatches; }
-    public int getTotalUsableUnits() { return totalUsableUnits; }
-    public int getExpiredBatches() { return expiredBatches; }
-    public int getNearExpiryBatches() { return nearExpiryBatches; }
-    public int getLowStockMedicines() { return lowStockMedicines; }
+    public int getTotalBatches() {
+        return totalBatches;
+    }
+
+    public int getTotalUsableUnits() {
+        return totalUsableUnits;
+    }
+
+    public int getExpiredBatches() {
+        return expiredBatches;
+    }
+
+    public int getNearExpiryBatches() {
+        return nearExpiryBatches;
+    }
+
+    public int getLowStockMedicines() {
+        return lowStockMedicines;
+    }
 }

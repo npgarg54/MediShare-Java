@@ -9,7 +9,7 @@ public class StockSummary {
     private final int reorderLevel;
 
     public StockSummary(int medicineId, String medicineCode, String medicineName,
-                        String strength, int usableQuantity, int reorderLevel) {
+            String strength, int usableQuantity, int reorderLevel) {
         this.medicineId = medicineId;
         this.medicineCode = medicineCode;
         this.medicineName = medicineName;
@@ -18,10 +18,27 @@ public class StockSummary {
         this.reorderLevel = reorderLevel;
     }
 
-    public int getMedicineId() { return medicineId; }
-    public String getMedicineCode() { return medicineCode; }
-    public String getMedicineName() { return medicineName; }
-    public String getStrength() { return strength; }
-    public int getUsableQuantity() { return usableQuantity; }
-    public int getReorderLevel() { return reorderLevel; }
+    public int getMedicineId() {
+        return medicineId;
+    }
+
+    public String getMedicineCode() {
+        return medicineCode;
+    }
+
+    public String getMedicineName() {
+        return medicineName;
+    }
+
+    public String getStrength() {
+        return strength;
+    }
+
+    public int getUsableQuantity() {
+        return usableQuantity;
+    }
+
+    public int getReorderLevel() {
+        return reorderLevel;
+    }
 }

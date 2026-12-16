@@ -10,7 +10,7 @@ public class Medicine {
     private final int reorderLevel;
 
     public Medicine(int medicineId, String medicineCode, String genericName, String strength,
-                    String dosageForm, String category, int reorderLevel) {
+            String dosageForm, String category, int reorderLevel) {
         this.medicineId = medicineId;
         this.medicineCode = medicineCode;
         this.genericName = genericName;
@@ -20,13 +20,33 @@ public class Medicine {
         this.reorderLevel = reorderLevel;
     }
 
-    public int getMedicineId() { return medicineId; }
-    public String getMedicineCode() { return medicineCode; }
-    public String getGenericName() { return genericName; }
-    public String getStrength() { return strength; }
-    public String getDosageForm() { return dosageForm; }
-    public String getCategory() { return category; }
-    public int getReorderLevel() { return reorderLevel; }
+    public int getMedicineId() {
+        return medicineId;
+    }
+
+    public String getMedicineCode() {
+        return medicineCode;
+    }
+
+    public String getGenericName() {
+        return genericName;
+    }
+
+    public String getStrength() {
+        return strength;
+    }
+
+    public String getDosageForm() {
+        return dosageForm;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public int getReorderLevel() {
+        return reorderLevel;
+    }
 
     public String getDisplayName() {
         return genericName + " " + strength + " (" + dosageForm + ")";

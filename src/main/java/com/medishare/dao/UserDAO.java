@@ -21,16 +21,19 @@ public class UserDAO {
                 + "FROM users u LEFT JOIN facilities f ON u.facility_id = f.facility_id "
                 + "WHERE u.username = ? AND u.is_active = TRUE";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username.trim());
             try (ResultSet rs = statement.executeQuery()) {
-                if (!rs.next() || !PasswordUtil.verify(password, rs.getString("password_hash"))) return null;
+                if (!rs.next() || !PasswordUtil.verify(password, rs.getString("password_hash")))
+                    return null;
                 int userId = rs.getInt("user_id");
                 String fullName = rs.getString("full_name");
                 UserRole role = UserRole.fromDatabase(rs.getString("role"));
-                if (role == UserRole.ADMIN) return new Admin(userId, rs.getString("username"), fullName);
+                if (role == UserRole.ADMIN)
+                    return new Admin(userId, rs.getString("username"), fullName);
                 int facilityId = rs.getInt("facility_id");
-                if (rs.wasNull()) return null;
+                if (rs.wasNull())
+                    return null;
                 Facility facility = new Facility(facilityId, rs.getString("facility_code"),
                         rs.getString("facility_name"), FacilityType.fromInput(rs.getString("facility_type")),
                         rs.getString("address"), rs.getString("city"));

@@ -6,15 +6,18 @@ import java.time.LocalDate;
 public final class TransferRules {
     public static final int MINIMUM_EXPIRY_DAYS = 60;
 
-    private TransferRules() { }
+    private TransferRules() {
+    }
 
     public static int calculateSurplus(int usableQuantity, int reorderLevel) {
-        if (usableQuantity < 0 || reorderLevel < 0) throw new IllegalArgumentException("Stock and reorder level cannot be negative.");
+        if (usableQuantity < 0 || reorderLevel < 0)
+            throw new IllegalArgumentException("Stock and reorder level cannot be negative.");
         return Math.max(0, usableQuantity - reorderLevel);
     }
 
     public static int calculateRequestableQuantity(int batchQuantity, int surplusQuantity) {
-        if (batchQuantity < 0 || surplusQuantity < 0) throw new IllegalArgumentException("Quantities cannot be negative.");
+        if (batchQuantity < 0 || surplusQuantity < 0)
+            throw new IllegalArgumentException("Quantities cannot be negative.");
         return Math.min(batchQuantity, surplusQuantity);
     }
 
@@ -23,9 +26,12 @@ public final class TransferRules {
     }
 
     public static void validateRequestQuantity(int quantity, int requestableQuantity) {
-        if (quantity <= 0) throw new IllegalArgumentException("Requested quantity must be greater than zero.");
+        if (quantity <= 0)
+            throw new IllegalArgumentException("Requested quantity must be greater than zero.");
         if (quantity > requestableQuantity) {
-            throw new IllegalArgumentException("Requested quantity exceeds the available surplus for this batch (maximum " + requestableQuantity + ").");
+            throw new IllegalArgumentException(
+                    "Requested quantity exceeds the available surplus for this batch (maximum " + requestableQuantity
+                            + ").");
         }
     }
 

@@ -70,7 +70,7 @@ public class TransferDAO {
     }
 
     public int createRequest(int sourceFacilityId, int destinationFacilityId, int batchId,
-                             int quantity, int requesterId, LocalDate today) {
+            int quantity, int requesterId, LocalDate today) {
         if (sourceFacilityId == destinationFacilityId) {
             throw new IllegalArgumentException("A facility cannot request stock from itself.");
         }
@@ -92,17 +92,22 @@ public class TransferDAO {
                     ps.setInt(1, batchId);
                     ps.setInt(2, sourceFacilityId);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) throw new IllegalArgumentException("The selected batch is not available at the chosen source facility.");
+                        if (!rs.next())
+                            throw new IllegalArgumentException(
+                                    "The selected batch is not available at the chosen source facility.");
                         medicineId = rs.getInt("medicine_id");
                     }
                 }
                 MedicineStock medicine = lockMedicine(c, medicineId);
-                if (!medicine.active) throw new IllegalArgumentException("Inactive medicines cannot be requested for redistribution.");
+                if (!medicine.active)
+                    throw new IllegalArgumentException("Inactive medicines cannot be requested for redistribution.");
 
                 SourceStock source = lockSourceStock(c, sourceFacilityId, medicineId, batchId, today);
-                if (!source.batchFound) throw new IllegalArgumentException("The selected source batch no longer exists.");
+                if (!source.batchFound)
+                    throw new IllegalArgumentException("The selected source batch no longer exists.");
                 if (!TransferRules.isEligibleExpiry(source.batchExpiry, today)) {
-                    throw new IllegalArgumentException("Only batches expiring more than 60 days from today can be requested.");
+                    throw new IllegalArgumentException(
+                            "Only batches expiring more than 60 days from today can be requested.");
                 }
                 int surplus = TransferRules.calculateSurplus(source.usableQuantity, medicine.reorderLevel);
                 int requestable = TransferRules.calculateRequestableQuantity(source.batchQuantity, surplus);
@@ -115,9 +120,11 @@ public class TransferDAO {
                     ps.setInt(3, requesterId);
                     ps.setInt(4, batchId);
                     ps.setInt(5, sourceFacilityId);
-                    if (ps.executeUpdate() != 1) throw new SQLException("Transfer request was not inserted.");
+                    if (ps.executeUpdate() != 1)
+                        throw new SQLException("Transfer request was not inserted.");
                     try (ResultSet keys = ps.getGeneratedKeys()) {
-                        if (!keys.next()) throw new SQLException("The database did not return a transfer request ID.");
+                        if (!keys.next())
+                            throw new SQLException("The database did not return a transfer request ID.");
                         requestId = keys.getInt(1);
                     }
                 }
@@ -125,7 +132,8 @@ public class TransferDAO {
                 return requestId;
             } catch (SQLException | RuntimeException ex) {
                 rollback(c, ex);
-                if (ex instanceof RuntimeException runtime) throw runtime;
+                if (ex instanceof RuntimeException runtime)
+                    throw runtime;
                 throw (SQLException) ex;
             } finally {
                 c.setAutoCommit(oldAutoCommit);
@@ -152,16 +160,19 @@ public class TransferDAO {
     }
 
     public List<TransferRequest> findFacilityTransferHistory(int facilityId) {
-        return findRequests("WHERE (r.source_facility_id = ? OR r.destination_facility_id = ?)", facilityId, facilityId);
+        return findRequests("WHERE (r.source_facility_id = ? OR r.destination_facility_id = ?)", facilityId,
+                facilityId);
     }
 
     private List<TransferRequest> findRequests(String where, Integer... values) {
         String sql = REQUEST_SELECT + where + " ORDER BY r.requested_at DESC, r.request_id DESC";
         List<TransferRequest> requests = new ArrayList<>();
         try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
-            for (int i = 0; i < values.length; i++) ps.setInt(i + 1, values[i]);
+            for (int i = 0; i < values.length; i++)
+                ps.setInt(i + 1, values[i]);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) requests.add(mapRequest(rs));
+                while (rs.next())
+                    requests.add(mapRequest(rs));
             }
             return requests;
         } catch (SQLException ex) {
@@ -182,8 +193,10 @@ public class TransferDAO {
             ps.setInt(4, sourceFacilityId);
             ps.setInt(5, reviewerId);
             ps.setInt(6, sourceFacilityId);
-            if (ps.executeUpdate() == 1) return true;
-            throw new IllegalArgumentException("Request not found, not assigned to your facility, or no longer pending.");
+            if (ps.executeUpdate() == 1)
+                return true;
+            throw new IllegalArgumentException(
+                    "Request not found, not assigned to your facility, or no longer pending.");
         } catch (SQLException ex) {
             throw new DataAccessException("Unable to review the transfer request.", ex);
         }
@@ -195,23 +208,33 @@ public class TransferDAO {
             c.setAutoCommit(false);
             try {
                 LockedRequest request = lockRequest(c, requestId);
-                if (request == null) throw new IllegalArgumentException("Transfer request was not found.");
-                if (request.sourceFacilityId != sourceFacilityId) throw new IllegalArgumentException("You can complete only transfers supplied by your facility.");
-                if (!"APPROVED".equals(request.status)) throw new IllegalArgumentException("Only approved requests can be completed.");
+                if (request == null)
+                    throw new IllegalArgumentException("Transfer request was not found.");
+                if (request.sourceFacilityId != sourceFacilityId)
+                    throw new IllegalArgumentException("You can complete only transfers supplied by your facility.");
+                if (!"APPROVED".equals(request.status))
+                    throw new IllegalArgumentException("Only approved requests can be completed.");
 
                 requireFacilityManager(c, performerId, sourceFacilityId);
                 lockActiveFacilities(c, request.sourceFacilityId, request.destinationFacilityId);
                 MedicineStock medicine = lockMedicine(c, request.medicineId);
-                if (!medicine.active) throw new IllegalArgumentException("The medicine is inactive and cannot be transferred.");
+                if (!medicine.active)
+                    throw new IllegalArgumentException("The medicine is inactive and cannot be transferred.");
 
-                SourceStock source = lockSourceStock(c, request.sourceFacilityId, request.medicineId, request.batchId, today);
-                if (!source.batchFound) throw new IllegalArgumentException("The original source batch no longer exists.");
+                SourceStock source = lockSourceStock(c, request.sourceFacilityId, request.medicineId, request.batchId,
+                        today);
+                if (!source.batchFound)
+                    throw new IllegalArgumentException("The original source batch no longer exists.");
                 if (!TransferRules.isEligibleExpiry(source.batchExpiry, today)) {
-                    throw new IllegalArgumentException("The selected batch is no longer eligible because it expires within 60 days.");
+                    throw new IllegalArgumentException(
+                            "The selected batch is no longer eligible because it expires within 60 days.");
                 }
-                TransferRules.validateStockAfterTransfer(source.usableQuantity, medicine.reorderLevel, request.quantity);
+                TransferRules.validateStockAfterTransfer(source.usableQuantity, medicine.reorderLevel,
+                        request.quantity);
                 if (request.quantity > source.batchQuantity) {
-                    throw new IllegalArgumentException("The selected batch no longer has enough units. Current quantity: " + source.batchQuantity + ".");
+                    throw new IllegalArgumentException(
+                            "The selected batch no longer has enough units. Current quantity: " + source.batchQuantity
+                                    + ".");
                 }
 
                 try (PreparedStatement ps = c.prepareStatement(
@@ -219,29 +242,34 @@ public class TransferDAO {
                     ps.setInt(1, request.quantity);
                     ps.setInt(2, request.batchId);
                     ps.setInt(3, request.quantity);
-                    if (ps.executeUpdate() != 1) throw new SQLException("Source stock changed during completion. Please retry.");
+                    if (ps.executeUpdate() != 1)
+                        throw new SQLException("Source stock changed during completion. Please retry.");
                 }
 
                 addOrIncreaseDestinationBatch(c, request, source.batchExpiry, today);
                 insertMovement(c, request, request.sourceFacilityId, "TRANSFER_OUT", performerId, source.batchExpiry);
-                insertMovement(c, request, request.destinationFacilityId, "TRANSFER_IN", performerId, source.batchExpiry);
+                insertMovement(c, request, request.destinationFacilityId, "TRANSFER_IN", performerId,
+                        source.batchExpiry);
 
                 try (PreparedStatement ps = c.prepareStatement(
                         "UPDATE transfer_requests SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP "
                                 + "WHERE request_id = ? AND status = 'APPROVED'")) {
                     ps.setInt(1, requestId);
-                    if (ps.executeUpdate() != 1) throw new SQLException("Request status changed during completion. Please retry.");
+                    if (ps.executeUpdate() != 1)
+                        throw new SQLException("Request status changed during completion. Please retry.");
                 }
                 c.commit();
             } catch (SQLException | RuntimeException ex) {
                 rollback(c, ex);
-                if (ex instanceof RuntimeException runtime) throw runtime;
+                if (ex instanceof RuntimeException runtime)
+                    throw runtime;
                 throw (SQLException) ex;
             } finally {
                 c.setAutoCommit(oldAutoCommit);
             }
         } catch (SQLException ex) {
-            throw new DataAccessException("Transfer could not be completed; no inventory changes were committed. " + ex.getMessage(), ex);
+            throw new DataAccessException(
+                    "Transfer could not be completed; no inventory changes were committed. " + ex.getMessage(), ex);
         }
     }
 
@@ -258,11 +286,13 @@ public class TransferDAO {
         try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, facilityId);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) movements.add(new StockMovement(rs.getInt("movement_id"),
-                        rs.getInt("transfer_request_id"), rs.getString("generic_name") + " " + rs.getString("strength"),
-                        rs.getString("batch_number"), rs.getDate("expiry_date").toLocalDate(),
-                        rs.getString("movement_type"), rs.getInt("quantity"), rs.getString("source_name"),
-                        rs.getString("destination_name"), toLocalDateTime(rs.getTimestamp("created_at"))));
+                while (rs.next())
+                    movements.add(new StockMovement(rs.getInt("movement_id"),
+                            rs.getInt("transfer_request_id"),
+                            rs.getString("generic_name") + " " + rs.getString("strength"),
+                            rs.getString("batch_number"), rs.getDate("expiry_date").toLocalDate(),
+                            rs.getString("movement_type"), rs.getInt("quantity"), rs.getString("source_name"),
+                            rs.getString("destination_name"), toLocalDateTime(rs.getTimestamp("created_at"))));
             }
             return movements;
         } catch (SQLException ex) {
@@ -301,7 +331,8 @@ public class TransferDAO {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, requestId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
+                if (!rs.next())
+                    return null;
                 return new LockedRequest(rs.getInt("request_id"), rs.getInt("source_facility_id"),
                         rs.getInt("destination_facility_id"), rs.getInt("medicine_id"), rs.getInt("batch_id"),
                         rs.getString("batch_number"), rs.getInt("requested_quantity"), rs.getString("status"));
@@ -316,12 +347,14 @@ public class TransferDAO {
             ps.setInt(1, userId);
             ps.setInt(2, facilityId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) throw new IllegalArgumentException("The signed-in user is not an active manager of this facility.");
+                if (!rs.next())
+                    throw new IllegalArgumentException("The signed-in user is not an active manager of this facility.");
             }
         }
     }
 
-    private void lockActiveFacilities(Connection c, int sourceFacilityId, int destinationFacilityId) throws SQLException {
+    private void lockActiveFacilities(Connection c, int sourceFacilityId, int destinationFacilityId)
+            throws SQLException {
         String sql = "SELECT facility_id, is_active FROM facilities WHERE facility_id IN (?, ?) ORDER BY facility_id FOR UPDATE";
         int found = 0;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -330,11 +363,13 @@ public class TransferDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     found++;
-                    if (!rs.getBoolean("is_active")) throw new IllegalArgumentException("Both facilities must remain active to transfer medicine.");
+                    if (!rs.getBoolean("is_active"))
+                        throw new IllegalArgumentException("Both facilities must remain active to transfer medicine.");
                 }
             }
         }
-        if (found != 2) throw new IllegalArgumentException("The source and destination facilities must both exist.");
+        if (found != 2)
+            throw new IllegalArgumentException("The source and destination facilities must both exist.");
     }
 
     private MedicineStock lockMedicine(Connection c, int medicineId) throws SQLException {
@@ -342,14 +377,15 @@ public class TransferDAO {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, medicineId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) throw new IllegalArgumentException("Medicine record was not found.");
+                if (!rs.next())
+                    throw new IllegalArgumentException("Medicine record was not found.");
                 return new MedicineStock(rs.getInt("reorder_level"), rs.getBoolean("is_active"));
             }
         }
     }
 
     private SourceStock lockSourceStock(Connection c, int facilityId, int medicineId,
-                                        int selectedBatchId, LocalDate today) throws SQLException {
+            int selectedBatchId, LocalDate today) throws SQLException {
         String sql = "SELECT batch_id, quantity, expiry_date FROM inventory_batches "
                 + "WHERE facility_id = ? AND medicine_id = ? ORDER BY batch_id FOR UPDATE";
         int usableQuantity = 0;
@@ -364,7 +400,8 @@ public class TransferDAO {
                     int batchId = rs.getInt("batch_id");
                     int quantity = rs.getInt("quantity");
                     LocalDate expiry = rs.getDate("expiry_date").toLocalDate();
-                    if (!expiry.isBefore(today)) usableQuantity += quantity;
+                    if (!expiry.isBefore(today))
+                        usableQuantity += quantity;
                     if (batchId == selectedBatchId) {
                         selectedFound = true;
                         selectedQuantity = quantity;
@@ -377,7 +414,7 @@ public class TransferDAO {
     }
 
     private void addOrIncreaseDestinationBatch(Connection c, LockedRequest request,
-                                               LocalDate expiryDate, LocalDate today) throws SQLException {
+            LocalDate expiryDate, LocalDate today) throws SQLException {
         String findSql = "SELECT batch_id, expiry_date FROM inventory_batches WHERE facility_id = ? "
                 + "AND medicine_id = ? AND batch_number = ? FOR UPDATE";
         Integer destinationBatchId = null;
@@ -390,7 +427,8 @@ public class TransferDAO {
                     destinationBatchId = rs.getInt("batch_id");
                     LocalDate existingExpiry = rs.getDate("expiry_date").toLocalDate();
                     if (!existingExpiry.equals(expiryDate)) {
-                        throw new IllegalArgumentException("The receiving facility already has this batch number with a different expiry date.");
+                        throw new IllegalArgumentException(
+                                "The receiving facility already has this batch number with a different expiry date.");
                     }
                 }
             }
@@ -400,7 +438,8 @@ public class TransferDAO {
                     "UPDATE inventory_batches SET quantity = quantity + ? WHERE batch_id = ?")) {
                 ps.setInt(1, request.quantity);
                 ps.setInt(2, destinationBatchId);
-                if (ps.executeUpdate() != 1) throw new SQLException("Unable to increase the receiving facility's batch quantity.");
+                if (ps.executeUpdate() != 1)
+                    throw new SQLException("Unable to increase the receiving facility's batch quantity.");
             }
         } else {
             String insert = "INSERT INTO inventory_batches (facility_id, medicine_id, batch_number, quantity, expiry_date, received_date) "
@@ -418,7 +457,7 @@ public class TransferDAO {
     }
 
     private void insertMovement(Connection c, LockedRequest request, int facilityId,
-                                String movementType, int performerId, LocalDate expiryDate) throws SQLException {
+            String movementType, int performerId, LocalDate expiryDate) throws SQLException {
         String sql = "INSERT INTO stock_movements (transfer_request_id, facility_id, medicine_id, batch_number, "
                 + "expiry_date, movement_type, quantity, performed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -450,13 +489,21 @@ public class TransferDAO {
     }
 
     private void rollback(Connection c, Exception original) {
-        try { c.rollback(); } catch (SQLException rollbackError) { original.addSuppressed(rollbackError); }
+        try {
+            c.rollback();
+        } catch (SQLException rollbackError) {
+            original.addSuppressed(rollbackError);
+        }
     }
 
     private record LockedRequest(int requestId, int sourceFacilityId, int destinationFacilityId,
-                                 int medicineId, int batchId, String batchNumber,
-                                 int quantity, String status) { }
+            int medicineId, int batchId, String batchNumber,
+            int quantity, String status) {
+    }
 
-    private record MedicineStock(int reorderLevel, boolean active) { }
-    private record SourceStock(int usableQuantity, int batchQuantity, LocalDate batchExpiry, boolean batchFound) { }
+    private record MedicineStock(int reorderLevel, boolean active) {
+    }
+
+    private record SourceStock(int usableQuantity, int batchQuantity, LocalDate batchExpiry, boolean batchFound) {
+    }
 }

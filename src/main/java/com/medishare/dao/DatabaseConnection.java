@@ -13,7 +13,8 @@ public final class DatabaseConnection {
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/medishare?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final Properties FILE_PROPERTIES = loadProperties();
 
-    private DatabaseConnection() { }
+    private DatabaseConnection() {
+    }
 
     public static Connection getConnection() throws SQLException {
         String url = setting("MEDISHARE_DB_URL", "db.url", DEFAULT_URL);
@@ -22,14 +23,17 @@ public final class DatabaseConnection {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException ex) {
-            throw new SQLException("MySQL Connector/J was not found. Build the project with Maven so the JDBC driver is available.", ex);
+            throw new SQLException(
+                    "MySQL Connector/J was not found. Build the project with Maven so the JDBC driver is available.",
+                    ex);
         }
         return DriverManager.getConnection(url, username, password);
     }
 
     private static String setting(String environmentKey, String propertyKey, String fallback) {
         String env = System.getenv(environmentKey);
-        if (env != null && !env.isBlank()) return env;
+        if (env != null && !env.isBlank())
+            return env;
         String property = FILE_PROPERTIES.getProperty(propertyKey);
         return property == null ? fallback : property.trim();
     }

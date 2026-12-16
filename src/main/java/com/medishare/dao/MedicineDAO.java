@@ -34,12 +34,14 @@ public class MedicineDAO {
         String term = query == null ? "" : query.trim();
         String pattern = "%" + term + "%";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setBoolean(1, active);
             statement.setString(2, term);
-            for (int i = 3; i <= 7; i++) statement.setString(i, pattern);
+            for (int i = 3; i <= 7; i++)
+                statement.setString(i, pattern);
             try (ResultSet rs = statement.executeQuery()) {
-                while (rs.next()) medicines.add(map(rs));
+                while (rs.next())
+                    medicines.add(map(rs));
             }
             return medicines;
         } catch (SQLException ex) {
@@ -50,7 +52,7 @@ public class MedicineDAO {
     public boolean existsByCode(String code) {
         String sql = "SELECT 1 FROM medicines WHERE UPPER(medicine_code) = UPPER(?) LIMIT 1";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, code.trim());
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next();
@@ -72,7 +74,7 @@ public class MedicineDAO {
         String sql = "SELECT medicine_id, medicine_code, generic_name, strength, dosage_form, category, reorder_level "
                 + "FROM medicines WHERE medicine_id = ? AND is_active = ?";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, medicineId);
             statement.setBoolean(2, active);
             try (ResultSet rs = statement.executeQuery()) {
@@ -87,7 +89,7 @@ public class MedicineDAO {
         String sql = "INSERT INTO medicines (medicine_code, generic_name, strength, dosage_form, category, reorder_level) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, medicine.getMedicineCode());
             statement.setString(2, medicine.getGenericName());
             statement.setString(3, medicine.getStrength());
@@ -106,7 +108,7 @@ public class MedicineDAO {
     public boolean setActive(int medicineId, boolean active) {
         String sql = "UPDATE medicines SET is_active = ? WHERE medicine_id = ? AND is_active = ?";
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setBoolean(1, active);
             statement.setInt(2, medicineId);
             statement.setBoolean(3, !active);

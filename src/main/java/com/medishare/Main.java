@@ -24,8 +24,10 @@ public class Main {
             System.err.println("Reason: " + ex.getMessage());
             System.err.println("Setup steps:");
             System.err.println("1. Start MySQL Server.");
-            System.err.println("2. For a new database, execute database/schema.sql. For an existing Phase 1 database, execute database/migrations/V2__redistribution.sql.");
-            System.err.println("3. Copy config/db.properties.example to config/db.properties and set your MySQL password.");
+            System.err.println(
+                    "2. For a new database, execute database/schema.sql. For an existing Phase 1 database, execute database/migrations/V2__redistribution.sql.");
+            System.err.println(
+                    "3. Copy config/db.properties.example to config/db.properties and set your MySQL password.");
             System.err.println("4. Run: mvn clean compile exec:java");
             return;
         }

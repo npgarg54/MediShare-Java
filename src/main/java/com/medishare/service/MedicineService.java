@@ -35,18 +35,21 @@ public class MedicineService {
     }
 
     public boolean deactivate(int medicineId) {
-        if (medicineId <= 0) throw new ValidationException("Enter a valid medicine ID.");
+        if (medicineId <= 0)
+            throw new ValidationException("Enter a valid medicine ID.");
         return medicineDAO.setActive(medicineId, false);
     }
 
     public boolean restore(int medicineId) {
-        if (medicineId <= 0) throw new ValidationException("Enter a valid medicine ID.");
+        if (medicineId <= 0)
+            throw new ValidationException("Enter a valid medicine ID.");
         return medicineDAO.setActive(medicineId, true);
     }
 
     public void addMedicine(String code, String name, String strength, String dosageForm,
-                            String category, int reorderLevel) {
-        if (reorderLevel < 0) throw new ValidationException("Reorder level cannot be negative.");
+            String category, int reorderLevel) {
+        if (reorderLevel < 0)
+            throw new ValidationException("Reorder level cannot be negative.");
         String normalizedCode = MedicineInputRules.normalizeCode(code);
         String normalizedName = MedicineInputRules.normalizeTitle(name);
         String normalizedStrength = MedicineInputRules.normalizeStrength(strength);

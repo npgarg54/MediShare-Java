@@ -3,16 +3,20 @@ package com.medishare.service;
 import com.medishare.exception.ValidationException;
 import java.time.LocalDate;
 
-/** Pure business rules kept separate so they can be tested without a database. */
+/**
+ * Pure business rules kept separate so they can be tested without a database.
+ */
 public final class InventoryRules {
-    private InventoryRules() { }
+    private InventoryRules() {
+    }
 
     public static void validateQuantity(int quantity) {
-        if (quantity < 0) throw new ValidationException("Quantity cannot be negative.");
+        if (quantity < 0)
+            throw new ValidationException("Quantity cannot be negative.");
     }
 
     public static void validateNewBatch(String batchNumber, int quantity,
-                                        LocalDate receivedDate, LocalDate expiryDate) {
+            LocalDate receivedDate, LocalDate expiryDate) {
         if (batchNumber == null || batchNumber.isBlank()) {
             throw new ValidationException("Batch number is required.");
         }

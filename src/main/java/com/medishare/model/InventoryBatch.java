@@ -17,9 +17,9 @@ public class InventoryBatch {
     private final LocalDate receivedDate;
 
     public InventoryBatch(int batchId, int facilityId, int medicineId, String medicineCode,
-                          String medicineName, String strength, String dosageForm,
-                          String batchNumber, int quantity, int reorderLevel,
-                          LocalDate expiryDate, LocalDate receivedDate) {
+            String medicineName, String strength, String dosageForm,
+            String batchNumber, int quantity, int reorderLevel,
+            LocalDate expiryDate, LocalDate receivedDate) {
         this.batchId = batchId;
         this.facilityId = facilityId;
         this.medicineId = medicineId;
@@ -34,18 +34,53 @@ public class InventoryBatch {
         this.receivedDate = receivedDate;
     }
 
-    public int getBatchId() { return batchId; }
-    public int getFacilityId() { return facilityId; }
-    public int getMedicineId() { return medicineId; }
-    public String getMedicineCode() { return medicineCode; }
-    public String getMedicineName() { return medicineName; }
-    public String getStrength() { return strength; }
-    public String getDosageForm() { return dosageForm; }
-    public String getBatchNumber() { return batchNumber; }
-    public int getQuantity() { return quantity; }
-    public int getReorderLevel() { return reorderLevel; }
-    public LocalDate getExpiryDate() { return expiryDate; }
-    public LocalDate getReceivedDate() { return receivedDate; }
+    public int getBatchId() {
+        return batchId;
+    }
+
+    public int getFacilityId() {
+        return facilityId;
+    }
+
+    public int getMedicineId() {
+        return medicineId;
+    }
+
+    public String getMedicineCode() {
+        return medicineCode;
+    }
+
+    public String getMedicineName() {
+        return medicineName;
+    }
+
+    public String getStrength() {
+        return strength;
+    }
+
+    public String getDosageForm() {
+        return dosageForm;
+    }
+
+    public String getBatchNumber() {
+        return batchNumber;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public int getReorderLevel() {
+        return reorderLevel;
+    }
+
+    public LocalDate getExpiryDate() {
+        return expiryDate;
+    }
+
+    public LocalDate getReceivedDate() {
+        return receivedDate;
+    }
 
     public String getMedicineDisplayName() {
         return medicineName + " " + strength + " (" + dosageForm + ")";
